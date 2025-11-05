@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Smart Road Monitoring Dashboard</title>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
@@ -27,7 +27,7 @@
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: 'Poppins', sans-serif;
+  font-family: "Poppins", sans-serif;
   margin: 0;
 }
 header {
@@ -49,14 +49,21 @@ header {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 12px;
-  box-shadow: 0 3px 6px rgba(0,0,0,0.08);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.08);
   padding: 20px;
   width: 270px;
   text-align: center;
 }
-.card h3 { margin: 0; font-size: 18px; font-weight: 600; }
-.value { font-size: 32px; margin-top: 8px; color: var(--accent); }
-
+.card h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.value {
+  font-size: 32px;
+  margin-top: 8px;
+  color: var(--accent);
+}
 section {
   max-width: 1000px;
   margin: 40px auto;
@@ -64,9 +71,8 @@ section {
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 25px;
-  box-shadow: 0 3px 6px rgba(0,0,0,0.08);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.08);
 }
-
 .range-selector {
   display: flex;
   justify-content: flex-end;
@@ -87,7 +93,6 @@ section {
   background: var(--accent);
   color: #fff;
 }
-
 button.export {
   display: block;
   margin: 20px auto 0;
@@ -99,15 +104,19 @@ button.export {
   border-radius: 8px;
   cursor: pointer;
 }
-button.export:hover { background: #1d4ed8; }
-
+button.export:hover {
+  background: #1d4ed8;
+}
 footer {
   text-align: center;
   font-size: 13px;
   margin: 30px 0;
   color: #94a3b8;
 }
-canvas { width: 100% !important; height: 350px !important; }
+canvas {
+  width: 100% !important;
+  height: 350px !important;
+}
 </style>
 </head>
 <body>
@@ -125,8 +134,10 @@ canvas { width: 100% !important; height: 350px !important; }
     <button onclick="setRange('24h')">24 h</button>
     <button onclick="setRange('7d')">7 d</button>
   </div>
+
   <canvas id="accChart"></canvas>
-  <canvas id="vibChart" style="margin-top:40px;"></canvas>
+  <canvas id="vibChart" style="margin-top: 40px;"></canvas>
+
   <button class="export" onclick="generatePDF()">📄 Export PDF Report</button>
 </section>
 
@@ -135,67 +146,112 @@ canvas { width: 100% !important; height: 350px !important; }
 <script>
 const channelID = "3145260";
 const apiKey = "PX0PGN79RL1JMMAB";
-let timeRange = '1h';
+let timeRange = "1h";
 
-// Charts
-const accChart = new Chart(document.getElementById('accChart'), {
-  type:'line', data:{labels:[],datasets:[{label:"Acceleration (g)",data:[],borderColor:"#3b82f6",fill:true,tension:.3}]},
-  options:{plugins:{legend:{labels:{color:'#94a3b8'}}},scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}}}
-});
-const vibChart = new Chart(document.getElementById('vibChart'), {
-  type:'line', data:{labels:[],datasets:[{label:"Vibration (%)",data:[],borderColor:"#facc15",fill:true,tension:.3}]},
-  options:{plugins:{legend:{labels:{color:'#94a3b8'}}},scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}}}
+// Chart options with tooltips
+const commonOptions = {
+  responsive: true,
+  interaction: {
+    mode: "nearest",
+    intersect: false,
+  },
+  plugins: {
+    tooltip: {
+      enabled: true,
+      backgroundColor: "rgba(37,99,235,0.9)",
+      titleFont: { size: 14, weight: "600" },
+      bodyFont: { size: 13 },
+      cornerRadius: 6,
+      callbacks: {
+        label: function (context) {
+          return `${context.dataset.label}: ${context.formattedValue}`;
+        },
+      },
+    },
+    legend: { labels: { color: "#94a3b8" } },
+  },
+  scales: {
+    x: { ticks: { color: "#94a3b8" } },
+    y: { ticks: { color: "#94a3b8" } },
+  },
+};
+
+const accChart = new Chart(document.getElementById("accChart"), {
+  type: "line",
+  data: { labels: [], datasets: [{ label: "Acceleration (g)", data: [], borderColor: "#3b82f6", fill: true, tension: 0.3 }] },
+  options: commonOptions,
 });
 
-function setRange(range){ 
-  document.querySelectorAll('.range-selector button').forEach(b=>b.classList.remove('active'));
-  event.target.classList.add('active');
-  timeRange = range; 
-  fetchData(); 
+const vibChart = new Chart(document.getElementById("vibChart"), {
+  type: "line",
+  data: { labels: [], datasets: [{ label: "Vibration (%)", data: [], borderColor: "#facc15", fill: true, tension: 0.3 }] },
+  options: commonOptions,
+});
+
+function setRange(range) {
+  document.querySelectorAll(".range-selector button").forEach((b) => b.classList.remove("active"));
+  event.target.classList.add("active");
+  timeRange = range;
+  fetchData();
 }
 
-function fetchData(){
+function fetchData() {
   let results = 20;
-  if(timeRange==='24h') results=100;
-  if(timeRange==='7d') results=500;
-  let url=`https://api.thingspeak.com/channels/${channelID}/feeds.json?results=${results}`;
-  if(apiKey) url+=`&api_key=${apiKey}`;
+  if (timeRange === "24h") results = 100;
+  if (timeRange === "7d") results = 500;
 
-  fetch(url).then(r=>r.json()).then(d=>{
-    const feeds=d.feeds;
-    const labels=feeds.map(f=>new Date(f.created_at).toLocaleTimeString());
-    const acc=feeds.map(f=>parseFloat(f.field1));
-    const vib=feeds.map(f=>parseFloat(f.field2));
-    const last=feeds.at(-1);
-    const cond=parseInt(last.field3);
+  let url = `https://api.thingspeak.com/channels/${channelID}/feeds.json?results=${results}`;
+  if (apiKey) url += `&api_key=${apiKey}`;
 
-    document.getElementById('accVal').textContent=acc.at(-1).toFixed(2);
-    document.getElementById('vibVal').textContent=vib.at(-1).toFixed(0);
-    const st=document.getElementById('status');
-    if(cond===1){st.textContent="Smooth";st.style.color="#16a34a";}
-    else if(cond===2){st.textContent="Rough";st.style.color="#eab308";}
-    else if(cond===3){st.textContent="Accident!";st.style.color="#dc2626";}
+  fetch(url)
+    .then((r) => r.json())
+    .then((d) => {
+      const feeds = d.feeds;
+      const labels = feeds.map((f) => new Date(f.created_at).toLocaleTimeString());
+      const acc = feeds.map((f) => parseFloat(f.field1));
+      const vib = feeds.map((f) => parseFloat(f.field2));
+      const last = feeds.at(-1);
+      const cond = parseInt(last.field3);
 
-    accChart.data.labels=labels; accChart.data.datasets[0].data=acc; accChart.update();
-    vibChart.data.labels=labels; vibChart.data.datasets[0].data=vib; vibChart.update();
-  });
+      document.getElementById("accVal").textContent = acc.at(-1).toFixed(2);
+      document.getElementById("vibVal").textContent = vib.at(-1).toFixed(0);
+      const st = document.getElementById("status");
+      if (cond === 1) {
+        st.textContent = "Smooth";
+        st.style.color = "#16a34a";
+      } else if (cond === 2) {
+        st.textContent = "Rough";
+        st.style.color = "#eab308";
+      } else if (cond === 3) {
+        st.textContent = "Accident!";
+        st.style.color = "#dc2626";
+      }
+
+      accChart.data.labels = labels;
+      accChart.data.datasets[0].data = acc;
+      accChart.update();
+
+      vibChart.data.labels = labels;
+      vibChart.data.datasets[0].data = vib;
+      vibChart.update();
+    });
 }
 
-function generatePDF(){
-  const {jsPDF}=window.jspdf;
-  const doc=new jsPDF();
+function generatePDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
   doc.setFontSize(18);
-  doc.text("Smart Road Report",20,20);
+  doc.text("Smart Road Report", 20, 20);
   doc.setFontSize(12);
-  doc.text("Generated: "+new Date().toLocaleString(),20,30);
-  doc.text("Acceleration (g): "+document.getElementById("accVal").textContent,20,40);
-  doc.text("Vibration (%): "+document.getElementById("vibVal").textContent,20,50);
-  doc.text("Status: "+document.getElementById("status").textContent,20,60);
+  doc.text("Generated: " + new Date().toLocaleString(), 20, 30);
+  doc.text("Acceleration (g): " + document.getElementById("accVal").textContent, 20, 40);
+  doc.text("Vibration (%): " + document.getElementById("vibVal").textContent, 20, 50);
+  doc.text("Status: " + document.getElementById("status").textContent, 20, 60);
   doc.save("SmartRoad_Report.pdf");
 }
 
 fetchData();
-setInterval(fetchData,7000);
+setInterval(fetchData, 7000);
 </script>
 </body>
 </html>
